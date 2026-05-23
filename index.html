@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>اشراف</title>
+
+<style>
+
+*{
+    margin:0;
+    padding:0;
+    box-sizing:border-box;
+    font-family: Arial, sans-serif;
+}
+
+body{
+    background:#0f0f0f;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    height:100vh;
+    direction:rtl;
+}
+
+.container{
+    text-align:center;
+    background:#1b1b1b;
+    padding:40px 30px;
+    border-radius:20px;
+    width:90%;
+    max-width:400px;
+    box-shadow:0 0 20px rgba(0,0,0,0.5);
+}
+
+h1{
+    color:white;
+    margin-bottom:35px;
+    font-size:40px;
+}
+
+.btn{
+    display:block;
+    width:100%;
+    padding:18px;
+    margin:15px 0;
+    border:none;
+    border-radius:15px;
+    font-size:20px;
+    cursor:pointer;
+    transition:0.3s;
+    font-weight:bold;
+}
+
+.upload{
+    background:#00b894;
+    color:white;
+}
+
+.upload:hover{
+    background:#00a383;
+    transform:scale(1.03);
+}
+
+.chat{
+    background:#0984e3;
+    color:white;
+}
+
+.chat:hover{
+    background:#0873c4;
+    transform:scale(1.03);
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>إشراف</h1>
+
+    <button class="btn chat" onclick="window.location.href='upload.html'">
+        رفع حصص ومستندات
+    </button>
+
+    <button class="btn chat" onclick="window.location.href='admin.html'">
+        الإشراف على الشات
+    </button>
+     <button class="btn chat" onclick="window.location.href='student.html'">
+       الإشراف على الاعضاء
+    </button>
+    <button class="btn chat" onclick="window.location.href='abs.html'">
+      الإشراف على المشاهدات
+    </button> 
+    
+
+</div>
+
+</body>
+</html>

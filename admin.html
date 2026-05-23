@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ar">
+<head>
+<meta charset="UTF-8">
+<title>الاشراف</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<style>
+
+body{
+  font-family: Arial;
+  background:#111;
+  color:white;
+  margin:0;
+  padding:15px;
+}
+
+#header{
+  background:#1e1e1e;
+  padding:12px;
+  border-radius:10px;
+  text-align:center;
+  margin-bottom:10px;
+}
+
+#chatBox{
+  height:70vh;
+  overflow-y:auto;
+  background:#181818;
+  border-radius:10px;
+  padding:10px;
+}
+
+.msg{
+  background:#2a2a2a;
+  padding:10px;
+  margin:8px 0;
+  border-radius:8px;
+}
+
+.name{
+  color:#00ffcc;
+  font-weight:bold;
+}
+
+#controls{
+  display:flex;
+  gap:10px;
+  margin-top:10px;
+}
+
+#msgInput{
+  flex:1;
+  padding:12px;
+  border-radius:8px;
+  border:none;
+  outline:none;
+}
+
+button{
+  border:none;
+  padding:10px;
+  border-radius:8px;
+  cursor:pointer;
+}
+
+.delBtn{ background:red; color:white; }
+.banBtn{ background:orange; color:white; }
+.unbanBtn{ background: #4063ff; color:white; }
+
+/* ⭐ reply */
+.replyBox{
+  margin-top:8px;
+  padding:8px;
+  background:#1a1a1a;
+  border-right:3px solid #00bfff;
+  border-radius:6px;
+  font-size:13px;
+  color:#ccc;
+}
+
+.replyName{
+  color:#00bfff;
+  font-weight:bold;
+  display:block;
+}
+
+#replyPreview{
+  display:none;
+  background:#222;
+  padding:8px;
+  border-radius:8px;
+  margin-top:10px;
+  border-right:3px solid #00bfff;
+  position:relative;
+}
+
+#cancelReply{
+  position:absolute;
+  right:10px;
+  top:5px;
+  color:red;
+  cursor:pointer;
+}
+
+/* 🎤 record */
+
+.micBtn{
+  background:#00bfff;
+  color:white;
+}
+
+.micBtn.recording{
+  background:red;
+}
+
+.audioPlayer{
+  width:100%;
+  margin-top:8px;
+}
+
+</style>
+</head>
+
+<body>
+
+<div id="header">الاشراف لوحة التحكم</div>
+
+<div id="chatBox"></div>
+
+
+<div id="replyPreview">
+  <span id="cancelReply" onclick="cancelReply()">✖</span>
+  <div id="replyName"></div>
+  <div id="replyText"></div>
+</div>
+
+<div id="controls">
+  <input id="msgInput" placeholder="اكتب رسالة">
+  <button onclick="sendMsg()">إرسال</button>
+  <button id="micButton" class="micBtn" onclick="toggleRecording()">🎤</button>
+</div>
+<div id="bannedBox" style="
+  margin-top:15px;
+  background:#181818;
+  border-radius:10px;
+  padding:10px;
+">
+  <h3 style="margin-top:0;color:red;">🚫 المحظورين</h3>
+
+  <div id="bannedUsersList"></div>
+</div>
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.0/firebase-app.js";
+
+import {
+  getFirestore,
+  collection,
+  addDoc,
+  onSnapshot,
+  query,
+  orderBy,
+  deleteDoc,
+  doc,
+  setDoc
+} from "https://www.gstatic.com/firebasejs/10.12.0/firebase-firestore.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyBmZTXttD3fFn6YJKsjnDiHcw-DU932CKo",
+  authDomain: "chat-82b87.firebaseapp.com",
+  projectId: "chat-82b87",
+  storageBucket: "chat-82b87.firebasestorage.app",
+  messagingSenderId: "934528193582",
+  appId: "1:934528193582:web:7bbfbbacf73a758bccfbbf"
+};
+
+const app = initializeApp(firebaseConfig);
+
+const db = getFirestore(app);
+
+const name = "الاشراف";
+
+document.getElementById("header").innerText = "الاشراف لوحة التحكم";
+
+// ⭐ reply data
+let replyData = null;
+
+window.setReply = function(name,text){
+
+  replyData = {name,text};
+
+  document.getElementById("replyPreview").style.display = "block";
+
+  document.getElementById("replyName").innerText = "Reply to: " + name;
+
+  document.getElementById("replyText").innerText = text;
+};
+
+window.cancelReply = function(){
+
+  replyData = null;
+
+  document.getElementById("replyPreview").style.display = "none";
+};
+
+// 🎤 record
+
+let mediaRecorder;
+
+let audioChunks = [];
+
+let isRecording = false;
+
+const micButton = document.getElementById("micButton");
+
+async function toggleRecording(){
+
+  if(!isRecording){
+
+    try{
+
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio:true
+      });
+
+      mediaRecorder = new MediaRecorder(stream);
+
+      audioChunks = [];
+
+      mediaRecorder.ondataavailable = (e)=>{
+        audioChunks.push(e.data);
+      };
+
+      mediaRecorder.onstop = async ()=>{
+
+        const audioBlob = new Blob(audioChunks,{
+          type:'audio/webm'
+        });
+
+        const reader = new FileReader();
+
+        reader.readAsDataURL(audioBlob);
+
+        reader.onloadend = async ()=>{
+
+          await addDoc(collection(db,"messages"),{
+
+            name:"الاشراف",
+
+            text:"",
+
+            audioBase64:reader.result,
+
+            time:Date.now(),
+
+            reply: replyData ? {
+              name: replyData.name,
+              text: replyData.text
+            } : null
+
+          });
+
+          cancelReply();
+
+          stream.getTracks().forEach(track=>track.stop());
+
+        };
+      };
+
+      mediaRecorder.start();
+
+      isRecording = true;
+
+      micButton.innerText = "⏹";
+
+      micButton.classList.add("recording");
+
+    }catch(err){
+
+      alert(err.message);
+
+    }
+
+  }else{
+
+    mediaRecorder.stop();
+
+    isRecording = false;
+
+    micButton.innerText = "🎤";
+
+    micButton.classList.remove("recording");
+
+  }
+}
+
+window.toggleRecording = toggleRecording;
+
+// 📤 إرسال رسالة
+window.sendMsg = async function(){
+
+  const input = document.getElementById("msgInput");
+
+  if(!input.value.trim()) return;
+
+  await addDoc(collection(db,"messages"),{
+    name:"الاشراف",
+    text:input.value,
+    audioBase64:null,
+    time:Date.now(),
+    reply: replyData ? {
+      name: replyData.name,
+      text: replyData.text
+    } : null
+  });
+
+  input.value = "";
+
+  cancelReply();
+};
+
+// 🗑 حذف رسالة
+window.deleteMsg = async function(id){
+  await deleteDoc(doc(db,"messages",id));
+};
+
+// 🚫 ban
+window.banUser = async function(user){
+  await setDoc(doc(db,"bannedUsers",user),{banned:true});
+  alert("تم حظر: " + user);
+};
+// 🚫 عرض المحظورين
+
+onSnapshot(collection(db,"bannedUsers"),(snapshot)=>{
+
+  const bannedBox = document.getElementById("bannedUsersList");
+
+  bannedBox.innerHTML = "";
+
+  snapshot.forEach((d)=>{
+
+    const user = d.id;
+
+    const div = document.createElement("div");
+
+    div.style.marginBottom = "10px";
+
+    div.innerHTML = `
+      <span style="color:orange;font-weight:bold;">
+        ${user}
+      </span>
+
+     &nbsp&nbsp&nbsp  &nbsp&nbsp&nbsp <button class="unbanBtn"
+      onclick="unbanUser('${user}')">
+        فك الحظر
+      </button>
+    `;
+
+    bannedBox.appendChild(div);
+
+  });
+
+});
+
+// ✅ unban
+window.unbanUser = async function(user){
+  await deleteDoc(doc(db,"bannedUsers",user));
+  alert("تم فك الحظر: " + user);
+};
+
+// 📥 عرض الرسائل
+const q = query(collection(db,"messages"),orderBy("time"));
+
+onSnapshot(q,(snapshot)=>{
+
+  const box = document.getElementById("chatBox");
+
+  box.innerHTML = "";
+
+  const messages = [];
+
+  snapshot.forEach(d=>{
+    messages.push({id:d.id,...d.data()});
+  });
+
+  messages.forEach(data=>{
+
+    const div = document.createElement("div");
+
+    div.className = "msg";
+
+    let replyHTML = "";
+
+    if(data.reply){
+
+      replyHTML = `
+        <div class="replyBox">
+          <span class="replyName">${data.reply.name}</span>
+          ${data.reply.text}
+        </div>
+      `;
+    }
+
+    let content = "";
+
+    if(data.audioBase64){
+
+      content = `
+        <audio class="audioPlayer" controls src="${data.audioBase64}"></audio>
+      `;
+
+    }else{
+
+      content = data.text;
+
+    }
+
+    div.innerHTML = `
+      <span class="name">${data.name}</span><br>
+
+      ${content}<br>
+
+      ${replyHTML}<br>
+
+      <button class="delBtn" onclick="deleteMsg('${data.id}')">حذف</button>
+
+      <button class="banBtn" onclick="banUser('${data.name}')">حظر المرسل</button>
+
+     
+
+      <button onclick="setReply('${data.name}','${data.text || "[رسالة صوتية]"}')">رد</button>
+    `;
+
+    box.appendChild(div);
+  });
+
+  document.getElementById("chatBox").scrollTop =
+  document.getElementById("chatBox").scrollHeight;
+
+});
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>لوحة الرفع</title>
+
+<style>
+
+body{
+    background:#111;
+    color:white;
+    font-family:Arial;
+    padding:20px;
+    text-align:right;
+}
+
+input{
+    width:300px;
+    padding:10px;
+    margin-bottom:10px;
+    border:none;
+    border-radius:10px;
+    outline:none;
+    font-size:16px;
+}
+
+button{
+    padding:10px 20px;
+    border:none;
+    border-radius:10px;
+    cursor:pointer;
+    font-size:16px;
+}
+
+.container{
+    display:flex;
+    gap:20px;
+    flex-wrap:wrap;
+    margin-top:20px;
+}
+
+.card{
+    background:#222;
+    padding:15px;
+    border-radius:15px;
+    width:220px;
+}
+
+.card img{
+    width:100%;
+    height:150px;
+    object-fit:cover;
+    border-radius:10px;
+}
+
+.doc{
+    width:100%;
+    height:150px;
+    background:#333;
+    border-radius:10px;
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    font-size:70px;
+}
+
+h2{
+    margin-top:40px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>لوحة رفع الحصص والمستندات والبثوث</h1>
+
+<!-- فيديو -->
+
+<h2>رفع حصة / فيديو</h2>
+
+<input id="name" placeholder="اسم الحصة"><br>
+
+<input id="link" placeholder="رابط الفيديو"><br>
+
+<input id="image" placeholder="رابط الصورة"><br>
+
+
+<!-- مستند -->
+
+<h2>رفع مستند</h2>
+
+<input id="namee" placeholder="اسم المستند"><br>
+
+<input id="linke" placeholder="رابط المستند"><br>
+
+
+<!-- بث مباشر -->
+
+<h2>رفع بث مباشر</h2>
+
+<input id="liveName" placeholder="اسم البث"><br>
+
+<input id="liveLink" placeholder="رابط البث"><br>
+
+<input id="liveImage" placeholder="رابط صورة البث"><br><br>
+
+
+<button onclick="upload()">رفع</button>
+
+<div class="container" id="container"></div>
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+getFirestore,
+collection,
+addDoc,
+getDocs,
+deleteDoc,
+doc
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+
+const firebaseConfig = {
+
+apiKey: "AIzaSyDVFjoFTEyuqk5pc9YbkraCNKqV2c8GXUc",
+
+authDomain: "diaa-b5c1c.firebaseapp.com",
+
+projectId: "diaa-b5c1c",
+
+storageBucket: "diaa-b5c1c.firebasestorage.app",
+
+messagingSenderId: "313451144294",
+
+appId: "1:313451144294:web:900a47b3bb9936fc2df9a7"
+
+};
+
+
+const app = initializeApp(firebaseConfig);
+
+const db = getFirestore(app);
+
+const container = document.getElementById("container");
+
+
+// رفع البيانات
+window.upload = async function(){
+
+try{
+
+const name =
+document.getElementById("name").value.trim();
+
+const link =
+document.getElementById("link").value.trim();
+
+const image =
+document.getElementById("image").value.trim();
+
+const namee =
+document.getElementById("namee").value.trim();
+
+const linke =
+document.getElementById("linke").value.trim();
+
+const liveName =
+document.getElementById("liveName").value.trim();
+
+const liveLink =
+document.getElementById("liveLink").value.trim();
+
+const liveImage =
+document.getElementById("liveImage").value.trim();
+
+
+// رفع فيديو
+if(name && link && image){
+
+await addDoc(collection(db,"buttons"),{
+
+name:name,
+link:link,
+image:image
+
+});
+
+}
+
+
+// رفع مستند
+if(namee && linke){
+
+await addDoc(collection(db,"documents"),{
+
+name:namee,
+link:linke
+
+});
+
+}
+
+
+// رفع بث مباشر
+if(liveName && liveLink && liveImage){
+
+await addDoc(collection(db,"lives"),{
+
+name:liveName,
+link:liveLink,
+image:liveImage
+
+});
+
+}
+
+
+// تنظيف الحقول
+document.getElementById("name").value = "";
+document.getElementById("link").value = "";
+document.getElementById("image").value = "";
+
+document.getElementById("namee").value = "";
+document.getElementById("linke").value = "";
+
+document.getElementById("liveName").value = "";
+document.getElementById("liveLink").value = "";
+document.getElementById("liveImage").value = "";
+
+alert("تم الرفع 🔥");
+
+load();
+
+}catch(error){
+
+console.log(error);
+
+alert(error.message);
+
+}
+
+}
+
+
+// تحميل البيانات
+async function load(){
+
+container.innerHTML = "";
+
+
+// تحميل الفيديوهات
+const videoSnap =
+await getDocs(collection(db,"buttons"));
+
+videoSnap.forEach(item=>{
+
+const data = item.data();
+
+container.innerHTML += `
+
+<div class="card">
+
+<img src="${data.image || 'https://via.placeholder.com/220x150'}">
+
+<h3>${data.name || 'بدون اسم'}</h3>
+
+<a href="${data.link || '#'}" target="_blank">
+
+<button>فتح الفيديو</button>
+
+</a>
+
+<br><br>
+
+<button onclick="deleteVideo('${item.id}')">
+
+حذف
+
+</button>
+
+</div>
+
+`;
+
+});
+
+
+// تحميل المستندات
+const docSnap =
+await getDocs(collection(db,"documents"));
+
+docSnap.forEach(item=>{
+
+const data = item.data();
+
+container.innerHTML += `
+
+<div class="card">
+
+<div class="doc">📄</div>
+
+<h3>${data.name || 'بدون اسم'}</h3>
+
+<a href="${data.link || '#'}" target="_blank">
+
+<button>فتح المستند</button>
+
+</a>
+
+<br><br>
+
+<button onclick="deleteDocument('${item.id}')">
+
+حذف
+
+</button>
+
+</div>
+
+`;
+
+});
+
+
+// تحميل البثوث
+const liveSnap =
+await getDocs(collection(db,"lives"));
+
+liveSnap.forEach(item=>{
+
+const data = item.data();
+
+container.innerHTML += `
+
+<div class="card">
+
+<img src="${data.image || 'https://via.placeholder.com/220x150'}">
+
+<h3>🔴 ${data.name}</h3>
+
+<a href="${data.link}" target="_blank">
+
+<button>دخول البث</button>
+
+</a>
+
+<br><br>
+
+<button onclick="deleteLive('${item.id}')">
+
+حذف
+
+</button>
+
+</div>
+
+`;
+
+});
+
+}
+
+
+// حذف فيديو
+window.deleteVideo = async function(id){
+
+await deleteDoc(doc(db,"buttons",id));
+
+load();
+
+}
+
+
+// حذف مستند
+window.deleteDocument = async function(id){
+
+await deleteDoc(doc(db,"documents",id));
+
+load();
+
+}
+
+
+// حذف بث
+window.deleteLive = async function(id){
+
+await deleteDoc(doc(db,"lives",id));
+
+load();
+
+}
+
+
+// تشغيل
+load();
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,204 @@
+ط<!DOCTYPE html>  <html lang="ar" dir="rtl">  
+<head>  <meta charset="UTF-8">  
+<meta name="viewport" content="width=device-width, initial-scale=1.0">  <title>الحضور والغياب</title>  <style>  
+  
+body{  
+    background:#050505;  
+    color:white;  
+    font-family:Arial;  
+    padding:20px;  
+}  
+  
+h1{  
+    text-align:center;  
+    margin-bottom:25px;  
+}  
+  
+.card{  
+    background:#111;  
+    border:1px solid #2d2d2d;  
+    border-radius:20px;  
+    margin-bottom:20px;  
+    overflow:hidden;  
+}  
+  
+.header{  
+    padding:20px;  
+    display:flex;  
+    justify-content:space-between;  
+    align-items:center;  
+    cursor:pointer;  
+}  
+  
+.name{  
+    font-size:22px;  
+    font-weight:bold;  
+}  
+  
+.count{  
+    background:#0984e3;  
+    padding:8px 14px;  
+    border-radius:20px;  
+}  
+  
+.details{  
+    display:none;  
+    padding:20px;  
+    border-top:1px solid #2d2d2d;  
+      
+}  
+  
+.live{  
+    background:#1d1d1d;  
+    border-radius:12px;  
+    padding:12px;  
+    margin-bottom:10px;  
+}  
+  
+button{  
+    width:100%;  
+    padding:14px;  
+    border:none;  
+    border-radius:12px;  
+    background:#d32f2f;  
+    color:white;  
+    cursor:pointer;  
+    margin-top:15px;  
+}  
+  
+</style>  </head>  <body>  <h1>سجل الحضور والغياب</h1>  <div id="container"></div>  <script type="module">  
+  
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";  
+  
+import {  
+    getFirestore,  
+    collection,  
+    getDocs  
+} from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";  
+  
+const firebaseConfig = {  
+  
+apiKey: "AIzaSyAP0yi9cxRUfhATG7n9yZ5GvEwvprrcY_E",  
+  
+authDomain: "admin-bc778.firebaseapp.com",  
+  
+projectId: "admin-bc778",  
+  
+storageBucket: "admin-bc778.firebasestorage.app",  
+  
+messagingSenderId: "506982106111",  
+  
+appId: "1:506982106111:web:b73205f62c722bc0121dca"  
+  
+};  
+  
+const app = initializeApp(firebaseConfig);  
+  
+const db = getFirestore(app);  
+  
+const container =  
+    document.getElementById("container");  
+  
+async function loadStudents(){  
+  
+    const attendance =  
+        JSON.parse(localStorage.getItem("attendanceData") || "{}");  
+  
+    const querySnapshot =  
+        await getDocs(collection(db, "students"));  
+  
+    container.innerHTML = "";  
+  
+    querySnapshot.forEach((doc) => {  
+  
+        const data = doc.data();  
+  
+        const studentName = data.name || "طالب";  
+  
+        const lives =  
+            attendance[studentName] || [];  
+  
+        const card =  
+            document.createElement("div");  
+  
+        card.className = "card";  
+  
+        let livesHTML = "";  
+  
+        lives.forEach(live => {  
+  
+            livesHTML +=  
+            `<div class="live">${live}</div>`;  
+        });  
+  
+        card.innerHTML = `  
+  
+        <div class="header">  
+  
+            <div class="name">  
+                ${studentName}  
+            </div>  
+  
+            <div class="count">  
+                ${lives.length} حصة  
+            </div>  
+  
+        </div>  
+  
+        <div class="details">  
+  
+            ${livesHTML || "<div class='live'>لم يحضر أي بث</div>"}  
+  
+            <button onclick="clearViews('${studentName}')">  
+                إلغاء المشاهدات  
+            </button>  
+  
+        </div>  
+  
+        `;  
+  
+        const header =  
+            card.querySelector(".header");  
+  
+        const details =  
+            card.querySelector(".details");  
+  
+        header.onclick = () => {  
+  
+            details.style.display =  
+                details.style.display === "block"  
+                ? "none"  
+                : "block";  
+        };  
+  
+        container.appendChild(card);  
+  
+    });  
+  
+}  
+  
+window.clearViews = function(student){  
+  
+    const ok = confirm(  
+        "هل تريد حذف كل المشاهدات لهذا الطالب؟"  
+    );  
+  
+    if(!ok) return;  
+  
+    const attendance =  
+        JSON.parse(localStorage.getItem("attendanceData") || "{}");  
+  
+    attendance[student] = [];  
+  
+    localStorage.setItem(  
+        "attendanceData",  
+        JSON.stringify(attendance)  
+    );  
+  
+    loadStudents();  
+}  
+  
+loadStudents();  
+  
+</script>  </body>  
+</html>  

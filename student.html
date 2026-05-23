@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+<title>لوحة إدارة الطلاب</title>
+
+<style>
+
+body{
+background:#111;
+color:white;
+font-family:Arial;
+padding:20px;
+}
+
+h1{
+margin-bottom:20px;
+}
+
+input{
+width:250px;
+padding:10px;
+margin:5px;
+border:none;
+border-radius:10px;
+outline:none;
+font-size:15px;
+background:#1f1f1f;
+color:white;
+}
+
+button{
+padding:10px 15px;
+margin:5px;
+border:none;
+border-radius:10px;
+cursor:pointer;
+font-size:15px;
+background:#0066ff;
+color:white;
+transition:0.3s;
+}
+
+button:hover{
+opacity:0.8;
+}
+
+.card{
+background:#1f1f1f;
+padding:15px;
+margin-top:10px;
+border-radius:15px;
+border:1px solid #333;
+}
+
+.student-id{
+color:#00ccff;
+font-weight:bold;
+font-size:18px;
+}
+
+.search-box{
+width:95%;
+max-width:500px;
+margin-top:20px;
+margin-bottom:20px;
+}
+
+</style>
+
+</head>
+
+<body>
+
+<h1>لوحة إدارة الطلاب</h1>
+
+<input
+id="studentName"
+placeholder="اسم الطالب"
+>
+
+<input
+id="studentPhone"
+placeholder="رقم الهاتف"
+>
+
+<button id="addBtn">
+
+إضافة طالب
+
+</button>
+
+<br><br>
+
+<input
+id="searchInput"
+class="search-box"
+placeholder="ابحث باسم الطالب..."
+>
+
+<div id="students"></div>
+
+<script type="module">
+
+import { initializeApp }
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+
+import {
+getFirestore,
+collection,
+getDocs,
+doc,
+setDoc,
+updateDoc,
+deleteDoc
+}
+from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+
+
+const firebaseConfig = {
+
+apiKey: "AIzaSyAP0yi9cxRUfhATG7n9yZ5GvEwvprrcY_E",
+
+authDomain: "admin-bc778.firebaseapp.com",
+
+projectId: "admin-bc778",
+
+storageBucket: "admin-bc778.firebasestorage.app",
+
+messagingSenderId: "506982106111",
+
+appId: "1:506982106111:web:b73205f62c722bc0121dca"
+
+};
+
+
+
+const app = initializeApp(firebaseConfig);
+
+const db = getFirestore(app);
+
+
+
+// توليد ID عشوائي
+function generateId(){
+
+const letters =
+"ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+
+const numbers =
+"0123456789";
+
+let randomLetters = "";
+let randomNumbers = "";
+
+
+// 4 حروف
+for(let i = 0; i < 4; i++){
+
+randomLetters +=
+letters.charAt(
+Math.floor(Math.random() * letters.length)
+);
+
+}
+
+
+// 6 أرقام
+for(let i = 0; i < 6; i++){
+
+randomNumbers +=
+numbers.charAt(
+Math.floor(Math.random() * numbers.length)
+);
+
+}
+
+
+// النتيجة النهائية
+return randomLetters + randomNumbers;
+
+}
+
+
+// إضافة طالب
+async function addStudent(){
+
+const name =
+document
+.getElementById("studentName")
+.value
+.trim();
+
+const phone =
+document
+.getElementById("studentPhone")
+.value
+.trim();
+
+if(!name || !phone){
+
+alert("اكتب كل البيانات");
+
+return;
+
+}
+
+const id = generateId();
+
+await setDoc(
+doc(db,"students",id),
+{
+id:id,
+name:name,
+phone:phone,
+active:true
+}
+);
+
+document.getElementById("studentName").value = "";
+document.getElementById("studentPhone").value = "";
+
+loadStudents();
+
+}
+
+
+
+// منع تكرار التحميل
+let isLoading = false;
+
+
+
+// تحميل الطلاب
+async function loadStudents(){
+
+if(isLoading) return;
+
+isLoading = true;
+
+const studentsDiv =
+document.getElementById("students");
+
+
+// يمسح القديم بالكامل
+studentsDiv.innerHTML = "";
+
+const search =
+document
+.getElementById("searchInput")
+.value
+.toLowerCase()
+.trim();
+
+
+// جلب الطلاب
+const querySnapshot =
+await getDocs(
+collection(db,"students")
+);
+
+
+// منع التكرار
+const addedIds = [];
+
+querySnapshot.forEach((student)=>{
+
+const data = student.data();
+
+
+// لو متكرر
+if(addedIds.includes(data.id)){
+return;
+}
+
+addedIds.push(data.id);
+
+
+// البحث
+if(
+search &&
+!data.name
+.toLowerCase()
+.includes(search)
+){
+return;
+}
+
+
+// إنشاء الكارت
+const card =
+document.createElement("div");
+
+card.className = "card";
+
+card.innerHTML = `
+
+<h2>${data.name}</h2>
+
+<p class="student-id">
+ID: ${data.id}
+</p>
+
+<p>
+رقم الهاتف:
+${data.phone}
+</p>
+
+<p>
+الحالة:
+${data.active ? "شغال" : "متوقف"}
+</p>
+
+<button onclick="toggleStudent('${data.id}', ${data.active})">
+
+${data.active ? "إيقاف" : "تشغيل"}
+
+</button>
+
+<button onclick="callStudent('${data.phone}')">
+
+اتصال
+
+</button>
+
+<button onclick="deleteStudent('${data.id}')">
+
+حذف
+
+</button>
+
+`;
+
+studentsDiv.appendChild(card);
+
+});
+
+
+isLoading = false;
+
+}
+
+
+
+// تشغيل وإيقاف
+window.toggleStudent =
+async function(id,current){
+
+await updateDoc(
+doc(db,"students",id),
+{
+active: !current
+}
+);
+
+loadStudents();
+
+};
+
+
+
+// حذف
+window.deleteStudent =
+async function(id){
+
+const sure =
+confirm("متأكد من الحذف؟");
+
+if(!sure) return;
+
+await deleteDoc(
+doc(db,"students",id)
+);
+
+loadStudents();
+
+};
+
+
+
+// اتصال
+window.callStudent =
+function(phone){
+
+window.location.href = `tel:${phone}`;
+
+};
+
+
+
+// زر الإضافة
+document
+.getElementById("addBtn")
+.addEventListener("click",addStudent);
+
+
+
+// البحث
+document
+.getElementById("searchInput")
+.addEventListener("input",function(){
+
+loadStudents();
+
+});
+
+
+
+// تحميل أول مرة
+loadStudents();
+
+</script>
+
+</body>
+
+</html>
